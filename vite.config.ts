@@ -10,12 +10,6 @@ export default defineConfig({
     },
   },
   server: {
-    host: '0.0.0.0', // 允許外部訪問
     port: 3000,
-    open: true,
-  },
-  build: {
-    outDir: 'dist',
-    sourcemap: true,
   },
 });

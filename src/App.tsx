@@ -1,5 +1,5 @@
-import { MainScene } from './components/scene/MainScene';
+import { NTPUDemo } from '@/demo/NTPUDemo';
 
 export function App() {
-  return <MainScene />;
+  return <NTPUDemo />;
 }

@@ -26,3 +26,7 @@ Thumbs.db
 
 # claude
 .claude/
+
+# Local development tools
+.codegraph/
+.playwright-cli/
