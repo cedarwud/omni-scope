@@ -1,4 +1,4 @@
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { OrbitControls, useGLTF } from '@react-three/drei';
 import { SceneViewport } from '@/components/scene/SceneViewport';
 import { NTPUScene } from './NTPUScene';
 import { Starfield } from './Starfield';
@@ -6,34 +6,33 @@ import { UAV } from './UAV';
 import { NTPU_DEMO_CONFIG } from './ntpu-demo.config';
 import './ntpu-demo.css';
 
-export function NTPUDemo() {
-  const { camera, uav } = NTPU_DEMO_CONFIG;
+const CAMERA = {
+  position: NTPU_DEMO_CONFIG.camera.initialPosition,
+  fov: NTPU_DEMO_CONFIG.camera.fov,
+  near: NTPU_DEMO_CONFIG.camera.near,
+  far: NTPU_DEMO_CONFIG.camera.far,
+};
 
+export function NTPUDemo({ showUav = false }: { showUav?: boolean }) {
+  const { uav } = NTPU_DEMO_CONFIG;
   return (
     <main className="ntpu-demo">
-      <Starfield starCount={180} />
-
-      <SceneViewport shadows>
-        <PerspectiveCamera
-          makeDefault
-          position={camera.initialPosition}
-          fov={camera.fov}
-          near={camera.near}
-          far={camera.far}
-        />
-
+      <Starfield />
+      <SceneViewport camera={CAMERA} frameloop="demand" shadows={showUav} label="NTPU demo"
+        onRetry={() => {
+          useGLTF.clear(NTPU_DEMO_CONFIG.scene.modelPath);
+          if (showUav) useGLTF.clear(uav.modelPath);
+        }}>
         <OrbitControls
-          enableDamping
-          dampingFactor={0.05}
+          enableDamping={false}
           minDistance={10}
           maxDistance={2000}
           maxPolarAngle={Math.PI / 2}
         />
-
         <hemisphereLight args={[0xffffff, 0x444444, 1]} />
         <ambientLight intensity={0.2} />
         <directionalLight
-          castShadow
+          castShadow={showUav}
           position={[0, 50, 0]}
           intensity={1.5}
           shadow-mapSize-width={2048}
@@ -47,9 +46,8 @@ export function NTPUDemo() {
           shadow-bias={-0.0004}
           shadow-radius={8}
         />
-
-        <NTPUScene />
-        <UAV position={uav.position} scale={uav.scale} />
+        <NTPUScene shadows={showUav} />
+        {showUav && <UAV position={uav.position} scale={uav.scale} />}
       </SceneViewport>
     </main>
   );

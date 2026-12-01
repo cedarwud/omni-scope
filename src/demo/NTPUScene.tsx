@@ -3,7 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { NTPU_DEMO_CONFIG } from './ntpu-demo.config';
 
-export function NTPUScene() {
+export function NTPUScene({ shadows = false }: { shadows?: boolean }) {
   const { scene } = useGLTF(NTPU_DEMO_CONFIG.scene.modelPath);
 
   const clonedScene = useMemo(() => {
@@ -11,13 +11,13 @@ export function NTPUScene() {
 
     clone.traverse((object) => {
       if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
+        object.castShadow = shadows;
+        object.receiveShadow = shadows;
       }
     });
 
     return clone;
-  }, [scene]);
+  }, [scene, shadows]);
 
   return (
     <group

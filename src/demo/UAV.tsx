@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -24,6 +24,16 @@ export function UAV({ position, scale }: UAVProps) {
 
     return clone;
   }, [scene]);
+
+  useEffect(() => () => {
+    // SkeletonUtils clones skeleton ownership, but geometry/material/texture
+    // remain shared by useGLTF's cache. Dispose only instance-owned skeletons.
+    const skeletons = new Set<THREE.Skeleton>();
+    clonedScene.traverse(object => {
+      if (object instanceof THREE.SkinnedMesh) skeletons.add(object.skeleton);
+    });
+    skeletons.forEach(skeleton => skeleton.dispose());
+  }, [clonedScene]);
 
   return (
     <group position={position} scale={scale}>

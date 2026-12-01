@@ -1,55 +1,20 @@
-import { useMemo, type CSSProperties } from 'react';
-
-interface StarfieldProps {
-  starCount?: number;
+// Decorative only. Generate one deterministic background instead of 180
+// independently animated DOM elements; it does not wake the scene renderer.
+function createStarBackground(count: number): string {
+  let seed = 12345;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const stars = Array.from({ length: count }, () =>
+    `<circle cx="${(random() * 1200).toFixed(1)}" cy="${(random() * 800).toFixed(1)}" r="${(0.5 + random() * 1.1).toFixed(1)}" opacity="${(0.3 + random() * 0.65).toFixed(2)}"/>`
+  ).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="white">${stars}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-interface Star {
-  left: number;
-  top: number;
-  size: number;
-  opacity: number;
-  duration: number;
-  delay: number;
-}
+const STARS = createStarBackground(180);
 
-interface StarStyle extends CSSProperties {
-  '--star-opacity': number;
-}
-
-function createStars(count: number): Star[] {
-  return Array.from({ length: count }, () => ({
-    left: Math.random() * 100,
-    top: Math.random() * 100,
-    size: Math.random() * 2 + 1,
-    opacity: Math.random() * 0.7 + 0.3,
-    duration: Math.random() * 3 + 2,
-    delay: Math.random() * 5,
-  }));
-}
-
-export function Starfield({ starCount = 180 }: StarfieldProps) {
-  const stars = useMemo(() => createStars(starCount), [starCount]);
-
-  return (
-    <div className="starfield" aria-hidden="true">
-      {stars.map((star, index) => (
-        <span
-          className="starfield__star"
-          key={index}
-          style={
-            {
-              left: `${star.left}%`,
-              top: `${star.top}%`,
-              width: `${star.size}px`,
-              height: `${star.size}px`,
-              '--star-opacity': star.opacity,
-              animationDuration: `${star.duration}s`,
-              animationDelay: `${star.delay}s`,
-            } as StarStyle
-          }
-        />
-      ))}
-    </div>
-  );
+export function Starfield() {
+  return <div className="starfield" aria-hidden="true" style={{ backgroundImage: STARS }} />;
 }

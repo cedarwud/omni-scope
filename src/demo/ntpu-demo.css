@@ -8,7 +8,6 @@
 }
 
 .ntpu-demo .scene-viewport {
-  position: relative;
   z-index: 1;
 }
 
@@ -16,33 +15,7 @@
   position: absolute;
   z-index: 0;
   inset: 0;
+  background-position: center;
+  background-size: cover;
   pointer-events: none;
-}
-
-.starfield__star {
-  position: absolute;
-  border-radius: 50%;
-  background: #fff;
-  opacity: var(--star-opacity);
-  filter: blur(0.5px);
-  animation-name: ntpu-demo-twinkle;
-  animation-timing-function: ease-in-out;
-  animation-iteration-count: infinite;
-}
-
-@keyframes ntpu-demo-twinkle {
-  0%,
-  100% {
-    opacity: var(--star-opacity);
-  }
-
-  50% {
-    opacity: 0.15;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .starfield__star {
-    animation: none;
-  }
 }

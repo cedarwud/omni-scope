@@ -1,76 +1,66 @@
 # Omni Scope
 
-Omni Scope 是一個可直接複製開案的輕量 React Three Fiber 3D starter。
-它保留最少、穩定的 Canvas 基礎，並把 NTPU＋UAV 放在可整包替換的 demo
-層；未來做衛星展示、遊戲或一般 3D viewer，都不需要先拆掉特定領域架構。
-
-這個 repository 是應用程式模板，不是通用引擎或 npm component library。
-它刻意不加入 scene registry、plugin system、ECS、router、全域 store
-或尚未出現第二個使用者的抽象。
+輕量、可直接複製開案的 React Three Fiber 3D starter。通用層只負責 Canvas、
+renderer、載入及錯誤邊界；場景、相機規則、物理與應用狀態由各專案決定。
+不包含 router、全域 store、ECS、plugin registry 或預設的領域模型。
 
 ## 快速開始
 
-需求：
-
-- Node.js `^20.19.0` 或 `>=22.12.0`
-- npm
-- Git LFS（clone 時取得兩個 demo GLB）
+需求：Node.js `^20.19.0` 或 `>=22.12.0`、npm、Git。不需 Git LFS
+即可取得目前 main 的兩個小型 GLB。舊歷史版本的 LFS pointer 保留不重寫。
 
 ```bash
 npm ci
 npm run dev
 ```
 
-預設網址是 `http://localhost:3000`。其他可用指令：
+預設開發網址為 http://localhost:5173/（僅本機，strictPort）。
+如需其他埠請明確指定 `npm run dev -- --port <port>`；需要網路存取時自行
+指定 `--host`。不會因埠衝突而自動換埠。
 
-```bash
-npm run typecheck
-npm run build
-npm run preview
-```
+| 入口 | 內容 | 載入 GLB |
+|---|---|---:|
+| `/` | 輕量 primitive 場景、grid、OrbitControls | 0 |
+| `/?demo=ntpu` | NTPU 校園地景、靜態星空 | 1.34 MB |
+| `/?demo=ntpu&uav=1` | 原完整 NTPU＋UAV 範例 | 5.81 MB |
+
+NTPU demo 使用動態 import，預設首頁不載入其程式與 GLB；不需要 router。
+靜態範例採 `frameloop="demand"`，互動時更新畫面、停止互動時不持續空轉。
+預設 Canvas DPR 上限1.5，陰影按需開啟；NTPU 星空為單一靜態 SVG 背景，
+不再讓180個DOM節點無限閃爍。
 
 ## 架構
 
 ```text
 src/
-├── App.tsx
-├── components/
-│   └── scene/
-│       └── SceneViewport.tsx   # 通用 Canvas、renderer、Suspense 邊界
-├── demo/
-│   ├── NTPUDemo.tsx           # camera、controls、lights、demo 組裝
+├── App.tsx                         # 範例入口選擇，可直接替換
+├── components/scene/SceneViewport.tsx # 唯一通用 Canvas 邊界
+├── demo/                           # 所有範例及重資產
+│   ├── PrimitiveDemo.tsx
+│   ├── NTPUDemo.tsx
 │   ├── NTPUScene.tsx
 │   ├── UAV.tsx
 │   ├── Starfield.tsx
 │   ├── ntpu-demo.config.ts
 │   ├── ntpu-demo.css
 │   └── assets/
-└── styles/
-    └── main.css
+└── styles/main.css
 ```
 
-唯一的共用邊界是 `SceneViewport`：
+### 換成自己的場景
 
-- `children` 決定場景內容。
-- `shadows` 預設關閉，需要陰影的場景才明示打開。
-- Canvas、WebGL renderer 與通用載入狀態集中在這裡。
-
-相機、controls、燈光、GLB、星空和 NTPU 設定都屬於 demo，不會污染
-foundation。
-
-## 換成自己的場景
-
-最小做法是改寫 `src/App.tsx`，不需要修改 `SceneViewport`：
+只需改寫 App.tsx；不依賴 demo 的通用組件不需要改。替換後可以整個刪除
+src/demo，沒有使用的資產不會進入 production build。
 
 ```tsx
 import { SceneViewport } from '@/components/scene/SceneViewport';
 
 export function App() {
   return (
-    <SceneViewport>
+    <SceneViewport camera={{ position: [4, 3, 6], fov: 50 }}>
       <color attach="background" args={['#10151f']} />
       <ambientLight intensity={1.5} />
-      <mesh rotation={[0.4, 0.6, 0]}>
+      <mesh>
         <boxGeometry />
         <meshStandardMaterial color="#6de7ff" />
       </mesh>
@@ -79,39 +69,53 @@ export function App() {
 }
 ```
 
-確認新場景不再需要 NTPU demo 後，整個 `src/demo/` 可一起移除。GLB
-跟著 demo module graph，不會再被新的 production build 複製。衛星專案
-可在 demo 層接 TLE／軌道資料；遊戲可在同一層接
-自己的 world、camera rig 和 input。`SceneViewport` 本身不包含 TLE、
-SGP4、SINR、地理座標或遊戲規則。
+SceneViewport 支援 Canvas 的 camera、dpr、frameloop、shadows、gl、
+onCreated、onPointerMissed，以及外層 className、style、label、
+loadingFallback、unavailableFallback、onRetry。預設 frameloop 為 always，
+讓 useFrame 驅動的動態場景能直接使用；靜態場景可自行選 demand（外部
+命令或連續動畫需要自行 invalidate 或選 always）。gl 提供時取代
+預設 renderer 選項。camera 由 Canvas 一次建立，不在範例另掛
+第二台 makeDefault camera。載入與錯誤訊息使用 DOM；預設 WebGL2 renderer 在掛載前先做一次可用性
+檢查並立即釋放探測 context，自訂 renderer/factory 由使用者負責初始化能力檢查。Retry 重建 Canvas；NTPU demo 透過 onRetry 清除所選 GLB 的 loader cache，
+以便重新下載。新專案可按需設定自己的錯誤恢復策略。
 
-## Demo 資產
+衛星、遊戲或 viewer 專案自行建立 domain/source/clock，不將資料決策
+放入 SceneViewport。大量相同物體優先共用 geometry/material，
+依實測再引入 instancing；相機、顯示清單與物理真值保持獨立。
 
-| 資產 | 目前大小 | 用途 |
+## 資產與 Git
+
+| 資產 | 大小 | 說明 |
 |---|---:|---|
-| `src/demo/assets/NTPU.glb` | 1.34 MB | NTPU 校園與靜態衛星底圖 |
-| `src/demo/assets/uav.glb` | 4.47 MB | 無 animation clip 的 UAV 展示 |
+| NTPU.glb | 1.34 MB | 2,531 triangles、JPEG 貼圖 |
+| uav.glb | 4.47 MB | 83,712 triangles、77 meshes/skins、無動畫 clip |
 
-兩個 GLB 合計由 18.43 MB 降到 5.81 MB，約減少 68%。為維持簡單的
-瀏覽器 runtime，UAV 已轉成目前支援的 PBR 材質、移除未使用動畫，並採
-標準 glTF mesh quantization；它仍保留原模型的 skin hierarchy，沒有
-假裝成已 bake 的純靜態 mesh，也沒有加入 Draco 或 KTX2 decoder。NTPU
-的大型內嵌 PNG 則以高品質 JPEG 重新編碼。
+先前已將兩個模型從18.43 MB降到5.81 MB；此次保留原始已優化 GLB bytes，
+避免再次有損壓縮或為小型資產增加 Draco/KTX2 decoder。UAV 按需載入，
+保留 SkeletonUtils 的 instance clone，卸載只釋放 instance-owned skeleton，
+不處置 loader cache 共用的 geometry/material/texture。
+目前 GLB 直接以普通 Git 二進位物件管理，不重寫歷史；大型原始資產
+或頻繁更新的大檔案再評估 LFS／外部資產庫。LFS 本身不改善 runtime。
+詳細來源、權利及 UAV 歸屬請見 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+NTPU 貼圖來源未確認，外部散布前須確認權利或更換；本次未擴大資產使用權。
 
-資產不是 foundation 的必要部分。來源、授權與修改說明請先讀
-[THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)，尤其 NTPU 底圖在
-對外散布前仍需補齊來源與權利確認。
+## 驗證與部署
 
-## 授權狀態
+```bash
+npm run typecheck
+npm run build
+npm run check:build
+npm run preview
+```
 
-這個 repository 目前標記為 `UNLICENSED`，尚未提供可對外再散布原創
-程式碼的授權。正式發布 starter 前，owner 需選定並補上 LICENSE。兩個
-demo GLB 不會自動跟隨未來的程式碼授權，仍各自受
-`THIRD_PARTY_NOTICES.md` 的來源與權利限制。
+build 先執行 TypeScript，輸出 dist 及 Vite manifest。check:build 檢查
+manifest 引用、GLB header 與完整長度，並列出初始靜態 import graph
+的 JS 大小與 GLB。範例首頁 initialGlbs 應為空。preview 預設本機4173；
+正式部署交付 dist，開發及 preview server 不是 production server。
+新增場景時至少驗證冷載入、相機互動、resize、載入／錯誤狀態、
+實際資產請求及 production build。不要為未經量測的瓶頸引入通用引擎。
 
-## 設計原則
+## 授權
 
-- 先保持可讀、可刪、可替換，再為真實的第二個需求抽象。
-- 顯示層不假裝擁有衛星、物理或遊戲規則的 truth。
-- 重資產只由選用它的 demo 載入；移除 demo import 後也不進 production build。
-- 每次修改至少跑 `npm run typecheck` 與 `npm run build`。
+本 repo 仍為 UNLICENSED；沒有自動授予對外再散布原創程式碼或資產的權利。
+發布 template 前由 owner 選擇 LICENSE，個別資產授權另行確認。

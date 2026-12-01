@@ -1,1 +1,2 @@
-*.glb filter=lfs diff=lfs merge=lfs -text
+# Small runtime assets are ordinary Git blobs. No LFS filter is required.
+*.glb -filter -diff -merge -text
